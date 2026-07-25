@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Three-Wire Differential Leveling</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root{--primary:#0f5e55;--primary2:#148276;--bg:#eef3f5;--card:#fff;--line:#d7dee2;--text:#1f2937;--ok:#15803d;--bad:#c62828;--warn:#d97706}
+    *{box-sizing:border-box} body{margin:0;font-family:Arial,"Noto Sans Thai",sans-serif;background:var(--bg);color:var(--text)}
+    .wrap{max-width:1600px;margin:auto;padding:18px}.card{background:var(--card);border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.08);padding:18px;margin-bottom:16px}
+    .hero{background:linear-gradient(135deg,#0b5149,#168b7e);color:#fff}.hero h1{margin:0 0 6px;font-size:28px}.hero h2{margin:0 0 10px;font-size:18px;font-weight:500}.hero p{margin:4px 0;line-height:1.55}
+    .layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px}.panel h3{margin:4px 0 14px;color:var(--primary)}
+    label{display:block;font-weight:700;margin:10px 0 5px}.field,select{width:100%;padding:10px 11px;border:1px solid #bcc8ce;border-radius:8px;font-size:15px;background:#fff}.field:focus,select:focus,.cell-input:focus{outline:2px solid #58b9ad;border-color:var(--primary2)}
+    .buttons{display:grid;gap:8px;margin-top:12px}.btn{border:0;border-radius:8px;padding:10px 12px;font-weight:700;cursor:pointer;font-size:15px}.btn-primary{background:#1769aa;color:#fff}.btn-success{background:#198754;color:#fff}.btn-warning{background:#e3a008;color:#111}.btn-secondary{background:#687780;color:#fff}.btn-info{background:#087ea4;color:#fff}.btn:hover{filter:brightness(.96)}
+    .tabs{display:flex;flex-wrap:wrap;gap:7px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:14px}.tab{border:1px solid var(--line);background:#f4f7f8;border-radius:8px 8px 0 0;padding:9px 14px;cursor:pointer;font-weight:700}.tab.active{background:var(--primary);color:#fff;border-color:var(--primary)}.tab-content{display:none}.tab-content.active{display:block}
+    .note{padding:11px 13px;background:#eef9f7;border-left:4px solid var(--primary2);border-radius:6px;margin-bottom:12px;line-height:1.55}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:9px}table{border-collapse:collapse;width:100%;min-width:950px}th,td{border-bottom:1px solid var(--line);padding:0;text-align:center;white-space:nowrap}th{background:#edf1f3;padding:11px 9px;font-size:14px;position:sticky;top:0;z-index:1}.cell-input{width:100%;border:0;background:transparent;text-align:center;padding:10px 8px;font-size:15px;min-width:115px}.station{min-width:105px;text-align:left}.cell-input.edited{background:#fff9db}.result-table td{padding:9px 10px}.result-table td:first-child{text-align:left}.status-ok{color:var(--ok);font-weight:800}.status-bad{color:var(--bad);font-weight:800}.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.summary-item{border:1px solid var(--line);border-radius:9px;padding:12px;background:#fafcfc}.summary-item b{display:block;color:#4b5563;font-size:13px;margin-bottom:6px}.summary-item span{font-size:18px;font-weight:700}.message{display:none;padding:12px;border-radius:8px;margin:10px 0}.message.error{display:block;background:#fdecec;color:#9b1c1c;border:1px solid #f5b7b7}.message.success{display:block;background:#eaf8ef;color:#166534;border:1px solid #a7e2b8}
+    #loopSvg{width:100%;height:690px;border:1px solid var(--line);border-radius:10px;background:#fff}.small{font-size:13px;color:#53636c;line-height:1.5}.footer{text-align:center;color:#64748b;font-size:13px;padding:8px}.hide-mobile{display:block}
+    @media(max-width:900px){.layout{grid-template-columns:1fr}.wrap{padding:10px}.hero h1{font-size:23px}.hide-mobile{display:none}}
+    @media print{.panel,.tabs,.note,.buttons{display:none!important}.layout{display:block}.card{box-shadow:none}.tab-content{display:block!important}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card hero">
+    <h1>Three-Wire Differential Leveling</h1>
+    <h2>วิธีความสูงกล้อง (H.I.)</h2>
+    <p>คำนวณงานระดับสามสายใย ตรวจสอบ B.S./F.S. ค่าคลาดเคลื่อนวงรอบ และระดับหลังปรับแก้</p>
+    <p><b>ผู้พัฒนา:</b> Asst. Prof. Dr. Siwa Kaewplang<br>สำหรับการเรียนการสอน Faculty of Engineering, Mahasarakham University<br>Developed on 25 July 2026</p>
+  </section>
+
+  <div class="layout">
+    <aside class="card panel">
+      <h3>หมุดเริ่มต้นและหมุดปิด</h3>
+      <label for="startBenchmark">ชื่อหมุดเริ่มต้น</label><input id="startBenchmark" class="field" value="BM.1">
+      <label for="startElevation">ระดับหมุดเริ่มต้น (m)</label><input id="startElevation" class="field" type="number" step="0.001" value="100.000">
+      <label for="closingBenchmark">ชื่อหมุดปิด</label><input id="closingBenchmark" class="field" value="BM.1">
+      <label for="closingElevation">ระดับหมุดปิดที่ทราบ (m)</label><input id="closingElevation" class="field" type="number" step="0.001" value="100.000">
+      <hr>
+      <h3>เพิ่ม Station</h3>
+      <label for="stationType">ประเภท Station</label><select id="stationType"><option>BM</option><option selected>TP</option></select>
+      <div class="buttons"><button class="btn btn-primary" id="addStation">เพิ่ม Station ก่อนหมุดปิด</button><button class="btn btn-warning" id="removeStation">ลบ Station ก่อนหมุดปิด</button></div>
+      <hr>
+      <h3>ค่าคำนวณ</h3>
+      <label for="stadiaConstant">ค่าคงที่สตาเดีย</label><input id="stadiaConstant" class="field" type="number" min="1" value="100">
+      <label>เกณฑ์ตรวจสอบสามสายใย</label><input class="field" value="0.002 m" disabled><div class="small">|Check| ≤ 0.002 m = OK</div>
+      <label for="allowableFactor">ค่าคงที่เกณฑ์งานระดับ (mm√K)</label><input id="allowableFactor" class="field" type="number" min="1" value="12">
+      <div class="buttons"><button class="btn btn-secondary" id="resetData">คืนค่าตัวอย่าง</button><button class="btn btn-success" id="calculate">คำนวณ</button><button class="btn btn-info" id="downloadExcel">ดาวน์โหลด Excel</button></div>
+    </aside>
+
+    <main class="card">
+      <div class="tabs">
+        <button class="tab active" data-tab="inputTab">กรอกข้อมูล</button>
+        <button class="tab" data-tab="resultTab">ผลคำนวณ</button>
+        <button class="tab" data-tab="summaryTab">สรุป</button>
+        <button class="tab" data-tab="plotTab">รูปวงรอบ</button>
+      </div>
+      <div id="message" class="message"></div>
+      <section id="inputTab" class="tab-content active">
+        <div class="note"><b>วิธีกรอก:</b> คลิกช่อง กรอกตัวเลข แล้วกด <b>Enter</b> เพื่อบันทึกและเลื่อนไปช่องถัดไป หรือใช้ปุ่มลูกศร/Tab ได้ ช่องว่างหมายถึงไม่มีค่า</div>
+        <div class="table-wrap"><table id="inputTable"><thead><tr><th>Station</th><th>BS_Upper</th><th>BS_Middle</th><th>BS_Lower</th><th>FS_Upper</th><th>FS_Middle</th><th>FS_Lower</th></tr></thead><tbody></tbody></table></div>
+      </section>
+      <section id="resultTab" class="tab-content"><div class="table-wrap"><table id="resultTable" class="result-table"><thead></thead><tbody></tbody></table></div><div id="resultSummary" class="summary-grid" style="margin-top:14px"></div></section>
+      <section id="summaryTab" class="tab-content"><div class="table-wrap"><table id="summaryTable" class="result-table"><thead><tr><th>รายการ</th><th>ค่า</th><th>หน่วย</th></tr></thead><tbody></tbody></table></div></section>
+      <section id="plotTab" class="tab-content"><p class="small">ภาพสเก็ตช์แสดงลำดับ Station ระดับหลังปรับแก้ และระยะช่วง ไม่ใช่ตำแหน่งจริงในภาคสนาม</p><svg id="loopSvg" viewBox="0 0 1000 690"></svg></section>
+    </main>
+  </div>
+  <div class="footer">เว็บนี้ทำงานภายในเบราว์เซอร์ทั้งหมด เหมาะสำหรับเผยแพร่ด้วย GitHub Pages</div>
+</div>
+<script>
+const columns=['Station','BS_Upper','BS_Middle','BS_Lower','FS_Upper','FS_Middle','FS_Lower'];
+const numericColumns=columns.slice(1);
+const defaultRows=[
+ {Station:'BM.1',BS_Upper:1.952,BS_Middle:1.586,BS_Lower:1.220,FS_Upper:null,FS_Middle:null,FS_Lower:null},
+ {Station:'BM.2',BS_Upper:1.570,BS_Middle:1.290,BS_Lower:1.008,FS_Upper:2.108,FS_Middle:1.800,FS_Lower:1.492},
+ {Station:'BM.3',BS_Upper:1.935,BS_Middle:1.582,BS_Lower:1.229,FS_Upper:2.021,FS_Middle:1.670,FS_Lower:1.320},
+ {Station:'BM.4',BS_Upper:2.222,BS_Middle:1.900,BS_Lower:1.580,FS_Upper:1.471,FS_Middle:1.188,FS_Lower:0.906},
+ {Station:'BM.1',BS_Upper:null,BS_Middle:null,BS_Lower:null,FS_Upper:2.049,FS_Middle:1.704,FS_Lower:1.360}
+];
+let rows=structuredClone(defaultRows), calculation=null;
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const fmt=x=>(x===null||x===undefined||Number.isNaN(x))?'':Number(x).toFixed(3);
+function showMessage(text,type='success'){const el=$('#message');el.className='message '+type;el.textContent=text;setTimeout(()=>{el.className='message'},3500)}
+function renderInput(){const body=$('#inputTable tbody');body.innerHTML='';rows.forEach((row,r)=>{const tr=document.createElement('tr');columns.forEach((c,ci)=>{const td=document.createElement('td');const inp=document.createElement('input');inp.className='cell-input '+(c==='Station'?'station':'');inp.dataset.row=r;inp.dataset.col=ci;inp.dataset.key=c;inp.type=c==='Station'?'text':'number';if(c!=='Station') inp.step='0.001';inp.value=c==='Station'?row[c]:fmt(row[c]);inp.addEventListener('input',()=>inp.classList.add('edited'));inp.addEventListener('change',commitCell);inp.addEventListener('keydown',handleCellKey);td.appendChild(inp);tr.appendChild(td)});body.appendChild(tr)});}
+function commitCell(e){const inp=e.target,r=+inp.dataset.row,key=inp.dataset.key;let v=inp.value.trim();if(key==='Station'){if(!v){showMessage('ชื่อ Station ห้ามว่าง','error');inp.value=rows[r][key];return}rows[r][key]=v}else{if(v===''||v.toUpperCase()==='NA'){rows[r][key]=null;inp.value=''}else{const n=Number(v);if(!Number.isFinite(n)){showMessage('กรุณากรอกตัวเลขหรือเว้นว่าง','error');inp.value=fmt(rows[r][key]);return}rows[r][key]=n;inp.value=fmt(n)}}inp.classList.remove('edited');calculation=null;}
+function handleCellKey(e){const inp=e.target;if(e.key==='Enter'){e.preventDefault();commitCell({target:inp});moveFocus(+inp.dataset.row,+inp.dataset.col,1)}else if(e.key==='ArrowRight'&&inp.selectionStart===inp.value.length){e.preventDefault();commitCell({target:inp});moveFocus(+inp.dataset.row,+inp.dataset.col,1)}else if(e.key==='ArrowLeft'&&inp.selectionStart===0){e.preventDefault();commitCell({target:inp});moveFocus(+inp.dataset.row,+inp.dataset.col,-1)}else if(e.key==='ArrowDown'){e.preventDefault();commitCell({target:inp});focusCell(+inp.dataset.row+1,+inp.dataset.col)}else if(e.key==='ArrowUp'){e.preventDefault();commitCell({target:inp});focusCell(+inp.dataset.row-1,+inp.dataset.col)}}
+function moveFocus(r,c,delta){let idx=r*columns.length+c+delta;if(idx<0)idx=0;if(idx>=rows.length*columns.length)idx=rows.length*columns.length-1;focusCell(Math.floor(idx/columns.length),idx%columns.length)}
+function focusCell(r,c){const inp=document.querySelector(`.cell-input[data-row="${r}"][data-col="${c}"]`);if(inp){inp.focus();inp.select()}}
+function complete(vals){return vals.every(v=>v!==null&&Number.isFinite(v))} function any(vals){return vals.some(v=>v!==null&&Number.isFinite(v))}
+function calculate(){try{
+ rows[0].Station=$('#startBenchmark').value.trim();rows[rows.length-1].Station=$('#closingBenchmark').value.trim();if(rows.some(r=>!r.Station))throw Error('กรุณากรอกชื่อ Station ให้ครบทุกแถว');if(rows.length<2)throw Error('ต้องมีอย่างน้อย 2 Station');
+ rows.forEach(r=>{const bs=[r.BS_Upper,r.BS_Middle,r.BS_Lower],fs=[r.FS_Upper,r.FS_Middle,r.FS_Lower];if(any(bs)&&!complete(bs))throw Error(`Station ${r.Station}: ถ้ากรอก B.S. ต้องกรอกครบสายใยบน กลาง และล่าง`);if(any(fs)&&!complete(fs))throw Error(`Station ${r.Station}: ถ้ากรอก F.S. ต้องกรอกครบสายใยบน กลาง และล่าง`) });
+ if(!complete([rows[0].BS_Upper,rows[0].BS_Middle,rows[0].BS_Lower]))throw Error('Station แรกต้องมี B.S. ครบ 3 สายใย');let last=rows.length-1;if(!complete([rows[last].FS_Upper,rows[last].FS_Middle,rows[last].FS_Lower]))throw Error('Station สุดท้ายต้องมี F.S. ครบ 3 สายใย');
+ const startElev=Number($('#startElevation').value),closeElev=Number($('#closingElevation').value),stadia=Number($('#stadiaConstant').value),factor=Number($('#allowableFactor').value);if(![startElev,closeElev,stadia,factor].every(Number.isFinite))throw Error('กรุณาตรวจค่าตั้งต้นและค่าคงที่');
+ let res=rows.map(r=>({...r}));res.forEach(r=>{if(complete([r.BS_Upper,r.BS_Middle,r.BS_Lower])){r.BS_Int_Upper=r.BS_Upper-r.BS_Middle;r.BS_Int_Lower=r.BS_Middle-r.BS_Lower;r.BS_Check=Math.round((r.BS_Int_Upper-r.BS_Int_Lower)*1000)/1000;r.BS_Status=Math.abs(r.BS_Check)<=.002?'OK':'NOT OK';r.Mean_BS=(r.BS_Upper+r.BS_Lower)/2;r.BS_Distance=stadia*(r.BS_Upper-r.BS_Lower)}else ['BS_Int_Upper','BS_Int_Lower','BS_Check','Mean_BS','BS_Distance'].forEach(k=>r[k]=null);
+ if(complete([r.FS_Upper,r.FS_Middle,r.FS_Lower])){r.FS_Int_Upper=r.FS_Upper-r.FS_Middle;r.FS_Int_Lower=r.FS_Middle-r.FS_Lower;r.FS_Check=Math.round((r.FS_Int_Upper-r.FS_Int_Lower)*1000)/1000;r.FS_Status=Math.abs(r.FS_Check)<=.002?'OK':'NOT OK';r.Mean_FS=(r.FS_Upper+r.FS_Lower)/2;r.FS_Distance=stadia*(r.FS_Upper-r.FS_Lower)}else ['FS_Int_Upper','FS_Int_Lower','FS_Check','Mean_FS','FS_Distance'].forEach(k=>r[k]=null)});
+ res.forEach(r=>{r.HI=null;r.Elevation=null;r.Segment_Distance=0;r.Cumulative_Distance=0;r.Distance_Weight=null;r.Correction=null;r.Adjusted_Elevation=null});res[0].Elevation=startElev;res[0].HI=startElev+res[0].Mean_BS;
+ for(let i=1;i<res.length;i++){if(res[i].Mean_FS===null)throw Error(`Station ${res[i].Station} ต้องมี F.S. ครบ 3 สายใยเพื่อคำนวณระดับ`);if(res[i-1].HI===null)throw Error(`ไม่พบ H.I. ก่อน Station ${res[i].Station}`);res[i].Elevation=res[i-1].HI-res[i].Mean_FS;if(res[i].Mean_BS!==null)res[i].HI=res[i].Elevation+res[i].Mean_BS;if(res[i-1].BS_Distance===null||res[i].FS_Distance===null)throw Error('ข้อมูลระยะ B.S. หรือ F.S. ไม่ครบ');res[i].Segment_Distance=res[i-1].BS_Distance+res[i].FS_Distance;res[i].Cumulative_Distance=res[i-1].Cumulative_Distance+res[i].Segment_Distance}
+ const total=res[last].Cumulative_Distance;if(!(total>0))throw Error('ระยะทางรวมไม่ถูกต้อง');const sumBS=res.reduce((s,r)=>s+(r.Mean_BS??0),0),sumFS=res.reduce((s,r)=>s+(r.Mean_FS??0),0),closure=res[last].Elevation-closeElev,allowableMM=factor*Math.sqrt(total/1000),actualMM=Math.abs(closure)*1000,status=actualMM<=allowableMM?'OK':'NOT OK';res.forEach(r=>{r.Distance_Weight=r.Cumulative_Distance/total;r.Correction=-closure*r.Distance_Weight;r.Adjusted_Elevation=r.Elevation+r.Correction});
+ calculation={result:res,sumBS,sumFS,closure,total,allowableMM,actualMM,status,startElev,closeElev};renderResult();renderSummary();drawLoop();renderInput();showMessage('คำนวณเรียบร้อยแล้ว','success');activateTab('resultTab');
+ }catch(err){showMessage(err.message,'error')}}
+const resultCols=['Station','BS_Upper','BS_Middle','BS_Lower','BS_Int_Upper','BS_Int_Lower','BS_Check','BS_Status','Mean_BS','BS_Distance','HI','FS_Upper','FS_Middle','FS_Lower','FS_Int_Upper','FS_Int_Lower','FS_Check','FS_Status','Mean_FS','FS_Distance','Elevation','Segment_Distance','Cumulative_Distance','Distance_Weight','Correction','Adjusted_Elevation'];
+function renderResult(){if(!calculation)return;const th=$('#resultTable thead'),tb=$('#resultTable tbody');th.innerHTML='<tr>'+resultCols.map(c=>`<th>${c}</th>`).join('')+'</tr>';tb.innerHTML=calculation.result.map(r=>'<tr>'+resultCols.map(c=>{let v=r[c],cls=(c.endsWith('Status')?(v==='OK'?'status-ok':'status-bad'):'');return `<td class="${cls}">${typeof v==='number'?fmt(v):(v??'')}</td>`}).join('')+'</tr>').join('');
+ const x=calculation;$('#resultSummary').innerHTML=[['Sum B.S.',fmt(x.sumBS)+' m'],['Sum F.S.',fmt(x.sumFS)+' m'],['Error of closure',fmt(x.closure)+' m'],['Absolute error',fmt(x.actualMM/1000)+' m'],['Total distance',fmt(x.total)+' m'],['Allowable error',fmt(x.allowableMM/1000)+' m'],['Result',`<span class="${x.status==='OK'?'status-ok':'status-bad'}">${x.status}</span>`]].map(a=>`<div class="summary-item"><b>${a[0]}</b><span>${a[1]}</span></div>`).join('')}
+function renderSummary(){if(!calculation)return;const x=calculation,items=[['Start benchmark',rows[0].Station,''],['Closing benchmark',rows.at(-1).Station,''],['Start elevation',fmt(x.startElev),'m'],['Known closing elevation',fmt(x.closeElev),'m'],['Calculated closing elevation',fmt(x.result.at(-1).Elevation),'m'],['Sum B.S.',fmt(x.sumBS),'m'],['Sum F.S.',fmt(x.sumFS),'m'],['Error of closure',fmt(x.closure),'m'],['Absolute closure error',fmt(x.actualMM/1000),'m'],['Total distance',fmt(x.total),'m'],['Allowable error',fmt(x.allowableMM/1000),'m'],['Result',x.status,'']];$('#summaryTable tbody').innerHTML=items.map(i=>`<tr><td>${i[0]}</td><td class="${i[0]==='Result'?(i[1]==='OK'?'status-ok':'status-bad'):''}">${i[1]}</td><td>${i[2]}</td></tr>`).join('')}
+function drawLoop(){if(!calculation)return;const svg=$('#loopSvg'),res=calculation.result,n=res.length,same=res[0].Station===res[n-1].Station,pts=same?res.slice(0,-1):res,m=pts.length,cx=500,cy=315,R=220,coords=pts.map((_,i)=>{const a=-Math.PI/2+i*2*Math.PI/m;return{x:cx+R*Math.cos(a),y:cy+R*Math.sin(a)}});let s=`<text x="500" y="35" text-anchor="middle" font-size="22" font-weight="700">รูปวงรอบงานระดับ (ภาพสเก็ตช์ประกอบการคำนวณ)</text>`;for(let i=1;i<m;i++){s+=line(coords[i-1],coords[i],res[i].Segment_Distance)}if(same)s+=line(coords[m-1],coords[0],res[n-1].Segment_Distance);else if(m>1){}coords.forEach((p,i)=>{let elev=(same&&i===0)?res[n-1].Adjusted_Elevation:res[i].Adjusted_Elevation,name=(same&&i===0)?pts[i].Station+' (Start/Close)':pts[i].Station;s+=`<circle cx="${p.x}" cy="${p.y}" r="13" fill="${i===0?'#ef6c57':'#f5c542'}" stroke="#333"/><text x="${p.x}" y="${p.y-25}" text-anchor="middle" font-size="15" font-weight="700">${name}</text><text x="${p.x}" y="${p.y-7}" text-anchor="middle" font-size="13">Adj = ${fmt(elev)} m</text>`});s+=`<text x="500" y="650" text-anchor="middle" font-size="14">จุดสีแดง = หมุดเริ่มต้น | ตัวเลขบนเส้น = ระยะช่วง</text><text x="500" y="675" text-anchor="middle" font-size="12" fill="#555">หมายเหตุ: ภาพนี้แสดงลำดับการคำนวณ ไม่ใช่ตำแหน่งหรือระยะจริงในภาคสนาม</text>`;svg.innerHTML=s;function line(a,b,d){const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#174a8b" stroke-width="3"/><rect x="${mx-39}" y="${my-14}" width="78" height="22" rx="4" fill="white" opacity=".9"/><text x="${mx}" y="${my+2}" text-anchor="middle" font-size="13" fill="#174a8b">${fmt(d)} m</text>`}}
+function activateTab(id){$$('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));$$('.tab-content').forEach(x=>x.classList.toggle('active',x.id===id))}
+$$('.tab').forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.tab)));
+$('#addStation').onclick=()=>{const type=$('#stationType').value,names=rows.map(r=>r.Station),nums=names.map(n=>{const m=n.match(new RegExp('^'+type+'\\.(\\d+)$'));return m?+m[1]:0}),name=`${type}.${Math.max(0,...nums)+1}`,newRow={Station:name,BS_Upper:null,BS_Middle:null,BS_Lower:null,FS_Upper:null,FS_Middle:null,FS_Lower:null};rows.splice(rows.length-1,0,newRow);calculation=null;renderInput();showMessage(`เพิ่ม ${name} แล้ว`)};
+$('#removeStation').onclick=()=>{if(rows.length<=2)return showMessage('ต้องเหลืออย่างน้อยหมุดเริ่มต้นและหมุดปิด','error');const name=rows[rows.length-2].Station;rows.splice(rows.length-2,1);calculation=null;renderInput();showMessage(`ลบ ${name} แล้ว`)};
+$('#resetData').onclick=()=>{rows=structuredClone(defaultRows);calculation=null;$('#startBenchmark').value='BM.1';$('#closingBenchmark').value='BM.1';$('#startElevation').value='100.000';$('#closingElevation').value='100.000';renderInput();$('#resultTable thead').innerHTML='';$('#resultTable tbody').innerHTML='';$('#summaryTable tbody').innerHTML='';$('#resultSummary').innerHTML='';$('#loopSvg').innerHTML='';showMessage('คืนค่าข้อมูลตัวอย่างแล้ว')};
+$('#calculate').onclick=calculate;
+$('#downloadExcel').onclick=()=>{if(!calculation){showMessage('กรุณาคำนวณก่อนดาวน์โหลด Excel','error');return}if(typeof XLSX==='undefined'){showMessage('ไม่สามารถโหลดไลบรารี Excel ได้ กรุณาตรวจอินเทอร์เน็ต','error');return}const wb=XLSX.utils.book_new();const input=rows.map(r=>Object.fromEntries(columns.map(c=>[c,typeof r[c]==='number'?Number(fmt(r[c])):(r[c]??'')])));const result=calculation.result.map(r=>Object.fromEntries(resultCols.map(c=>[c,typeof r[c]==='number'?Number(fmt(r[c])):(r[c]??'')])));const summary=[['Item','Value','Unit'],...$$('#summaryTable tbody tr').map(tr=>[...tr.children].map(td=>td.textContent))];XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(input),'Input');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(result),'Calculation');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(summary),'Summary');XLSX.writeFile(wb,`Three_Wire_HI_Leveling_${new Date().toISOString().slice(0,10)}.xlsx`)};
+renderInput();
+</script>
+</body>
+</html>

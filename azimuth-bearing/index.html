@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>โปรแกรมคำนวณ Azimuth and Bearing</title>
+  <meta name="description" content="โปรแกรมคำนวณ Azimuth, Bearing และระยะราบจากค่าพิกัด 2 จุด">
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --navy: #123b63;
+      --teal: #176b87;
+      --blue: #0d6efd;
+      --ink: #17324d;
+      --muted: #5a6875;
+      --line: #d7e4ef;
+      --soft: #f1f6fc;
+    }
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #eef4fa, #f8fafc);
+      font-family: Arial, "Noto Sans Thai", sans-serif;
+      color: var(--ink);
+    }
+    .container { max-width: 1280px; margin: auto; padding: 18px; }
+    .header {
+      background: linear-gradient(135deg, var(--navy), var(--teal));
+      color: #fff; text-align: center; border-radius: 18px;
+      padding: 26px 20px 22px; margin-bottom: 20px;
+      box-shadow: 0 8px 25px rgba(0,0,0,.14);
+    }
+    .header h1 { margin: 0 0 8px; font-size: clamp(24px, 4vw, 34px); }
+    .header .desc { margin: 0 0 14px; line-height: 1.7; }
+    .developer {
+      max-width: 760px; margin: auto; padding-top: 13px;
+      border-top: 1px solid rgba(255,255,255,.35); line-height: 1.75;
+    }
+    .layout { display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
+    .card {
+      background: #fff; border-radius: 16px; padding: 22px;
+      box-shadow: 0 5px 18px rgba(15,23,42,.11); margin-bottom: 20px;
+    }
+    .title {
+      margin: 0 0 17px; padding-bottom: 10px; border-bottom: 2px solid var(--line);
+      color: var(--navy); font-size: 20px;
+    }
+    .station {
+      background: #f6f9fc; border: 1px solid #d9e5ef;
+      border-radius: 13px; padding: 15px; margin-bottom: 16px;
+    }
+    .station h3 { margin: 0 0 12px; color: var(--teal); font-size: 17px; }
+    label { display: block; margin: 11px 0 6px; font-weight: 700; }
+    input {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5df;
+      border-radius: 8px; font-size: 16px;
+    }
+    .buttons { display: grid; gap: 10px; }
+    button {
+      border: 0; border-radius: 10px; padding: 12px; font-size: 17px;
+      font-weight: 700; cursor: pointer;
+    }
+    .primary { color: #fff; background: linear-gradient(135deg, #0867ed, var(--teal)); }
+    .secondary { color: var(--ink); background: #e8eef4; border: 1px solid #cbd8e3; }
+    .results { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+    .result {
+      background: var(--soft); border-left: 5px solid var(--teal);
+      border-radius: 10px; padding: 14px; min-height: 94px;
+    }
+    .result.wide { grid-column: span 2; }
+    .result.az { background: linear-gradient(135deg,#eaf4ff,#edf9f5); border-left-color: var(--blue); }
+    .result.bearing { background: linear-gradient(135deg,#fff5dc,#fffaf0); border-left-color: #f0ad4e; }
+    .label { color: var(--muted); font-size: 14px; margin-bottom: 7px; }
+    .value { color: #103b62; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+    .bearing .value { color: #8a5700; font-size: 23px; }
+    .plot-wrap { width: 100%; overflow: hidden; }
+    svg { width: 100%; height: auto; min-height: 500px; background: #fff; border-radius: 10px; }
+    .note {
+      background: #eef7ff; border-left: 5px solid var(--blue);
+      border-radius: 12px; padding: 16px; line-height: 1.8;
+    }
+    .error { color: #b00020; font-weight: 700; min-height: 24px; margin-top: 10px; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .results { grid-template-columns: 1fr; }
+      .result.wide { grid-column: span 1; }
+      svg { min-height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <h1>โปรแกรมคำนวณ Azimuth and Bearing จากค่าพิกัด 2 จุด</h1>
+      <p class="desc">คำนวณมุม Azimuth วัดตามเข็มนาฬิกาจากทิศเหนือ Bearing แบบควอดแรนต์ ระยะราบ แนวเส้น และทิศเหนือ</p>
+      <div class="developer">
+        <strong>Developer: Asst. Prof. Dr. Siwa Kaewplang</strong><br>
+        Development date: 25 July 2026<br>
+        For teaching and learning Faculty of Engineering, Mahasarakham University
+      </div>
+    </header>
+
+    <section class="layout">
+      <div>
+        <div class="card">
+          <h2 class="title">ข้อมูลค่าพิกัด</h2>
+          <div class="station">
+            <h3>จุดเริ่มต้น: Point 1</h3>
+            <label for="p1">ชื่อจุดที่ 1</label>
+            <input id="p1" value="Point 1">
+            <label for="e1">Easting จุดที่ 1</label>
+            <input id="e1" type="number" step="0.001" value="500000">
+            <label for="n1">Northing จุดที่ 1</label>
+            <input id="n1" type="number" step="0.001" value="1800000">
+          </div>
+          <div class="station">
+            <h3>จุดปลายทาง: Point 2</h3>
+            <label for="p2">ชื่อจุดที่ 2</label>
+            <input id="p2" value="Point 2">
+            <label for="e2">Easting จุดที่ 2</label>
+            <input id="e2" type="number" step="0.001" value="500100">
+            <label for="n2">Northing จุดที่ 2</label>
+            <input id="n2" type="number" step="0.001" value="1800100">
+          </div>
+          <div class="buttons">
+            <button class="primary" id="calc">คำนวณ Azimuth and Bearing</button>
+            <button class="secondary" id="reset">ล้างค่าและเริ่มใหม่</button>
+          </div>
+          <div id="error" class="error" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2 class="title">ผลการคำนวณ</h2>
+          <div class="results">
+            <div class="result"><div class="label">ค่าต่างพิกัด Easting: ΔE</div><div class="value" id="de">-</div></div>
+            <div class="result"><div class="label">ค่าต่างพิกัด Northing: ΔN</div><div class="value" id="dn">-</div></div>
+            <div class="result"><div class="label">ระยะราบ</div><div class="value" id="distance">-</div></div>
+            <div class="result"><div class="label">ทิศทางโดยประมาณ</div><div class="value" id="direction">-</div></div>
+            <div class="result wide az"><div class="label">Azimuth แบบองศาทศนิยม</div><div class="value" id="azdec">-</div></div>
+            <div class="result wide az"><div class="label">Azimuth แบบองศา–ลิปดา–ฟิลิปดา</div><div class="value" id="azdms">-</div></div>
+            <div class="result wide bearing"><div class="label">Bearing แบบควอดแรนต์</div><div class="value" id="bearing">-</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="title">รูปแสดงแนว Azimuth, Bearing และทิศเหนือ</h2>
+          <div class="plot-wrap">
+            <svg id="plot" viewBox="0 0 900 560" role="img" aria-label="แผนภาพ Azimuth and Bearing"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="note">
+      <strong>หลักการคำนวณ:</strong>
+      ΔE = E₂ − E₁, ΔN = N₂ − N₁, ระยะราบ = √(ΔE² + ΔN²) และ
+      Azimuth = atan2(ΔE, ΔN) โดยวัดตามเข็มนาฬิกาจากทิศเหนือ
+    </div>
+  </main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const fmt = (n, digits=3) => Number(n).toLocaleString("en-US", {
+    minimumFractionDigits: digits, maximumFractionDigits: digits
+  });
+
+  function dms(angle, degreeDigits=3) {
+    angle = Math.abs(angle);
+    let d = Math.floor(angle);
+    let mFloat = (angle - d) * 60;
+    let m = Math.floor(mFloat);
+    let s = Math.round((mFloat - m) * 3600 * 1000) / 1000;
+    if (s >= 60) { s = 0; m++; }
+    if (m >= 60) { m = 0; d++; }
+    if (degreeDigits === 3 && d >= 360) d = 0;
+    return `${String(d).padStart(degreeDigits,"0")}° ${String(m).padStart(2,"0")}′ ${s.toFixed(3).padStart(6,"0")}″`;
+  }
+
+  function bearingFromAzimuth(az) {
+    const eps = 1e-10;
+    az = ((az % 360) + 360) % 360;
+    if (Math.abs(az) < eps || Math.abs(az-360) < eps) return "N";
+    if (Math.abs(az-90) < eps) return "E";
+    if (Math.abs(az-180) < eps) return "S";
+    if (Math.abs(az-270) < eps) return "W";
+    if (az < 90) return `N ${dms(az,2)} E`;
+    if (az < 180) return `S ${dms(180-az,2)} E`;
+    if (az < 270) return `S ${dms(az-180,2)} W`;
+    return `N ${dms(360-az,2)} W`;
+  }
+
+  function direction(az) {
+    const dirs = [
+      "ทิศเหนือ (N)", "ทิศตะวันออกเฉียงเหนือ (NE)",
+      "ทิศตะวันออก (E)", "ทิศตะวันออกเฉียงใต้ (SE)",
+      "ทิศใต้ (S)", "ทิศตะวันตกเฉียงใต้ (SW)",
+      "ทิศตะวันตก (W)", "ทิศตะวันตกเฉียงเหนือ (NW)"
+    ];
+    return dirs[Math.floor((((az + 22.5) % 360) / 45))];
+  }
+
+  function svgEl(name, attrs={}, text="") {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", name);
+    Object.entries(attrs).forEach(([k,v]) => el.setAttribute(k,v));
+    if (text) el.textContent = text;
+    return el;
+  }
+
+  function drawPlot(data) {
+    const svg = $("plot");
+    svg.innerHTML = "";
+    const W=900, H=560, cx=450, cy=315;
+    const defs = svgEl("defs");
+    const marker = svgEl("marker",{id:"arrow",markerWidth:"10",markerHeight:"10",refX:"8",refY:"3",orient:"auto",markerUnits:"strokeWidth"});
+    marker.appendChild(svgEl("path",{d:"M0,0 L0,6 L9,3 z",fill:"#123b63"}));
+    defs.appendChild(marker); svg.appendChild(defs);
+
+    for (let x=90; x<=810; x+=90) svg.appendChild(svgEl("line",{x1:x,y1:55,x2:x,y2:505,stroke:"#dce6ef","stroke-dasharray":"4 5"}));
+    for (let y=55; y<=505; y+=75) svg.appendChild(svgEl("line",{x1:90,y1:y,x2:810,y2:y,stroke:"#dce6ef","stroke-dasharray":"4 5"}));
+
+    svg.appendChild(svgEl("line",{x1:90,y1:cy,x2:810,y2:cy,stroke:"#9aa9b8"}));
+    svg.appendChild(svgEl("line",{x1:cx,y1:505,x2:cx,y2:55,stroke:"#9aa9b8"}));
+
+    svg.appendChild(svgEl("text",{x:cx,y:35,"text-anchor":"middle","font-size":"22","font-weight":"700",fill:"#123b63"},"N"));
+    svg.appendChild(svgEl("text",{x:835,y:cy+7,"font-size":"20","font-weight":"700",fill:"#123b63"},"E"));
+    svg.appendChild(svgEl("text",{x:cx,y:540,"text-anchor":"middle","font-size":"20","font-weight":"700",fill:"#123b63"},"S"));
+    svg.appendChild(svgEl("text",{x:55,y:cy+7,"font-size":"20","font-weight":"700",fill:"#123b63"},"W"));
+
+    const scale = 260 / Math.max(Math.abs(data.de), Math.abs(data.dn), data.dist, 1);
+    const x2 = cx + data.de * scale;
+    const y2 = cy - data.dn * scale;
+
+    svg.appendChild(svgEl("line",{x1:cx,y1:cy,x2:cx,y2:80,stroke:"#176b87","stroke-width":"4","stroke-dasharray":"10 7","marker-end":"url(#arrow)"}));
+    svg.appendChild(svgEl("line",{x1:cx,y1:cy,x2:x2,y2:y2,stroke:"#0d6efd","stroke-width":"6","marker-end":"url(#arrow)"}));
+
+    svg.appendChild(svgEl("circle",{cx:cx,cy:cy,r:9,fill:"#fff",stroke:"#123b63","stroke-width":"3"}));
+    svg.appendChild(svgEl("circle",{cx:x2,cy:y2,r:9,fill:"#fff",stroke:"#0d6efd","stroke-width":"3"}));
+
+    const r=80, start=-Math.PI/2, end=start + data.az*Math.PI/180;
+    const steps=Math.max(20,Math.ceil(data.az));
+    let path="";
+    for(let i=0;i<=steps;i++){
+      const t=start+(end-start)*i/steps;
+      const x=cx+r*Math.cos(t), y=cy+r*Math.sin(t);
+      path += (i===0?"M":" L")+x+" "+y;
+    }
+    svg.appendChild(svgEl("path",{d:path,fill:"none",stroke:"#f0ad4e","stroke-width":"4"}));
+
+    const mid=start+(end-start)/2;
+    const lx=cx+125*Math.cos(mid), ly=cy+125*Math.sin(mid);
+    const label=svgEl("text",{x:lx,y:ly,"text-anchor":"middle","font-size":"16","font-weight":"700",fill:"#8a5700"});
+    label.appendChild(svgEl("tspan",{x:lx,dy:"0"},`Azimuth = ${data.az.toFixed(6)}°`));
+    label.appendChild(svgEl("tspan",{x:lx,dy:"22"},`Bearing = ${data.bearing}`));
+    svg.appendChild(label);
+
+    const p1=svgEl("text",{x:cx-15,y:cy+32,"text-anchor":"end","font-size":"15",fill:"#17324d"});
+    p1.appendChild(svgEl("tspan",{x:cx-15,dy:"0","font-weight":"700"},data.p1));
+    p1.appendChild(svgEl("tspan",{x:cx-15,dy:"20"},`E=${fmt(data.e1)}  N=${fmt(data.n1)}`));
+    svg.appendChild(p1);
+
+    const p2=svgEl("text",{x:x2+14,y:y2-15,"font-size":"15",fill:"#17324d"});
+    p2.appendChild(svgEl("tspan",{x:x2+14,dy:"0","font-weight":"700"},data.p2));
+    p2.appendChild(svgEl("tspan",{x:x2+14,dy:"20"},`E=${fmt(data.e2)}  N=${fmt(data.n2)}`));
+    svg.appendChild(p2);
+
+    const mx=(cx+x2)/2, my=(cy+y2)/2;
+    const info=svgEl("text",{x:mx+18,y:my+10,"font-size":"15",fill:"#103b62"});
+    info.appendChild(svgEl("tspan",{x:mx+18,dy:"0"},`ΔE = ${fmt(data.de)} m`));
+    info.appendChild(svgEl("tspan",{x:mx+18,dy:"20"},`ΔN = ${fmt(data.dn)} m`));
+    info.appendChild(svgEl("tspan",{x:mx+18,dy:"20"},`ระยะ = ${fmt(data.dist)} m`));
+    svg.appendChild(info);
+  }
+
+  function calculate() {
+    $("error").textContent = "";
+    const e1=Number($("e1").value), n1=Number($("n1").value);
+    const e2=Number($("e2").value), n2=Number($("n2").value);
+    if (![e1,n1,e2,n2].every(Number.isFinite)) {
+      $("error").textContent = "กรุณากรอกค่าพิกัดให้ครบและเป็นตัวเลข";
+      return;
+    }
+    const de=e2-e1, dn=n2-n1;
+    if (de===0 && dn===0) {
+      $("error").textContent = "พิกัดทั้งสองจุดเหมือนกัน จึงไม่สามารถคำนวณทิศทางได้";
+      return;
+    }
+    const dist=Math.hypot(de,dn);
+    const az=(Math.atan2(de,dn)*180/Math.PI+360)%360;
+    const bearing=bearingFromAzimuth(az);
+
+    $("de").textContent=`${fmt(de)} m`;
+    $("dn").textContent=`${fmt(dn)} m`;
+    $("distance").textContent=`${fmt(dist)} m`;
+    $("direction").textContent=direction(az);
+    $("azdec").textContent=`${az.toFixed(6)}°`;
+    $("azdms").textContent=dms(az,3);
+    $("bearing").textContent=bearing;
+
+    drawPlot({
+      e1,n1,e2,n2,de,dn,dist,az,bearing,
+      p1:$("p1").value.trim() || "Point 1",
+      p2:$("p2").value.trim() || "Point 2"
+    });
+  }
+
+  $("calc").addEventListener("click", calculate);
+  $("reset").addEventListener("click", () => {
+    $("p1").value="Point 1"; $("e1").value="500000"; $("n1").value="1800000";
+    $("p2").value="Point 2"; $("e2").value="500100"; $("n2").value="1800100";
+    calculate();
+  });
+  ["p1","e1","n1","p2","e2","n2"].forEach(id => $(id).addEventListener("keydown", e => {
+    if (e.key === "Enter") calculate();
+  }));
+  calculate();
+</script>
+</body>
+</html>
