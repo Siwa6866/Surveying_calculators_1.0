@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Online Surveying Calculation Tools</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #eef3f7;
+            color: #17324d;
+        }
+
+        .hero {
+            min-height: 248px;
+            padding: 58px 20px 88px;
+            text-align: center;
+            color: #ffffff;
+            background: linear-gradient(
+                135deg,
+                #102f4d,
+                #117d98
+            );
+        }
+
+        .hero h1 {
+            margin: 0 0 12px;
+            font-size: clamp(36px, 5vw, 52px);
+            font-weight: 800;
+        }
+
+        .hero p {
+            margin: 7px 0;
+            font-size: 18px;
+            line-height: 1.5;
+        }
+
+        .container {
+            width: min(1160px, 92%);
+            margin: -38px auto 0;
+            padding-bottom: 50px;
+        }
+
+        .tool-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+
+        .tool-card {
+            min-height: 320px;
+            padding: 24px;
+            background: #ffffff;
+            border-radius: 18px;
+            box-shadow: 0 9px 24px rgba(0, 0, 0, 0.1);
+
+            display: flex;
+            flex-direction: column;
+        }
+
+        .icon {
+            width: 56px;
+            height: 56px;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 14px;
+            background: #e7f2f9;
+            font-size: 28px;
+        }
+
+        .tool-card h2 {
+            margin: 0 0 14px;
+            color: #0d2c48;
+            font-size: 23px;
+            line-height: 1.15;
+        }
+
+        .tool-card p {
+            margin: 0 0 24px;
+            color: #60788f;
+            font-size: 16px;
+            line-height: 1.7;
+            flex-grow: 1;
+        }
+
+        .button {
+            display: block;
+            padding: 14px 18px;
+            border-radius: 10px;
+            background: #1874b9;
+            color: #ffffff;
+            text-align: center;
+            text-decoration: none;
+            font-size: 17px;
+            font-weight: 700;
+            transition: 0.2s;
+        }
+
+        .button:hover {
+            background: #0e5f9d;
+            transform: translateY(-1px);
+        }
+
+        .information {
+            margin-top: 24px;
+            padding: 20px 24px;
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
+            line-height: 1.7;
+        }
+
+        footer {
+            margin-top: 48px;
+            text-align: center;
+            color: #607d98;
+            font-size: 16px;
+        }
+
+        @media (max-width: 1000px) {
+            .tool-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 650px) {
+            .hero {
+                padding-top: 42px;
+            }
+
+            .hero h1 {
+                font-size: 34px;
+            }
+
+            .hero p {
+                font-size: 16px;
+            }
+
+            .tool-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .tool-card {
+                min-height: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="hero">
+        <h1>Online Surveying Calculation Tools</h1>
+
+        <p>
+            For Teaching and Learning,
+            Faculty of Engineering,
+            Mahasarakham University
+        </p>
+
+        <p>
+            Developer: Asst. Prof. Dr. Siwa Kaewplang
+        </p>
+    </header>
+
+    <main class="container">
+
+        <section class="tool-grid">
+
+            <article class="tool-card">
+                <div class="icon">🧭</div>
+
+                <h2>Azimuth and Bearing</h2>
+
+                <p>
+                    Calculate azimuth and bearing from
+                    coordinate values and display the
+                    corresponding direction.
+                </p>
+
+                <a
+                    href="azimuth-bearing/index.html"
+                    class="button"
+                >
+                    Open Tool
+                </a>
+            </article>
+
+            <article class="tool-card">
+                <div class="icon">📐</div>
+
+                <h2>H.I. Leveling</h2>
+
+                <p>
+                    Enter BS, IS, and FS observations
+                    to calculate height of instrument
+                    and reduced levels.
+                </p>
+
+                <a
+                    href="hi-leveling/index.html"
+                    class="button"
+                >
+                    Open Tool
+                </a>
+            </article>
+
+            <article class="tool-card">
+                <div class="icon">🔭</div>
+
+                <h2>Three-Wire Leveling</h2>
+
+                <p>
+                    Calculate three-wire leveling
+                    observations and check reading
+                    consistency.
+                </p>
+
+                <a
+                    href="three-wire-leveling/index.html"
+                    class="button"
+                >
+                    Open Tool
+                </a>
+            </article>
+
+            <article class="tool-card">
+                <div class="icon">📍</div>
+
+                <h2>Closed Traverse Adjustment</h2>
+
+                <p>
+                    Calculate angles, azimuths,
+                    latitude, departure, misclosure,
+                    adjusted coordinates and area.
+                </p>
+
+                <a
+                    href="traverse-adjustment/index.html"
+                    class="button"
+                >
+                    Open Tool
+                </a>
+            </article>
+
+        </section>
+
+        <section class="information">
+            <strong>Usage:</strong>
+            This website uses static HTML, CSS and JavaScript.
+            It can therefore be published directly on GitHub Pages,
+            and all calculations run in the user's web browser.
+        </section>
+
+        <footer>
+            Developed on 25 July 2026 ·
+            Civil and Survey Engineering
+        </footer>
+
+    </main>
+
+</body>
+</html>
